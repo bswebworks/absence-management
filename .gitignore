@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.angular/
+# holds this app's API key - never commit it
+src/assets/app-config.json

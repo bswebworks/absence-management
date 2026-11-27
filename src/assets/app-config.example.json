@@ -1,0 +1,4 @@
+{
+  "apiBase": "http://localhost:8000/api/",
+  "appKey": "paste the AMS key here (AMS_API_KEY / EEM_API_KEY in htmlBuilder-api/.env)"
+}
