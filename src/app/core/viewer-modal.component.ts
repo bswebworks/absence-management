@@ -20,6 +20,14 @@ export function loadApprovalViewer(): Promise<void> {
   return loading;
 }
 
+/** Loads this app's published templates into the viewer up front (managers: right after the app starts), so
+ *  opening a request later only needs its data. Silently does nothing when the viewer can't be loaded. */
+export function preloadTemplates(): void {
+  loadApprovalViewer()
+    .then(() => (window as any).approvalViewer?.preload({ app: APP_CODE, apiBase: CONFIG.apiBase, appKey: CONFIG.appKey }))
+    .catch(() => { /* the dialog shows the error when it is used */ });
+}
+
 /**
  * A dialog showing one request in the <approval-viewer> micro-frontend: the page-builder template published
  * for its type, with the request as data. The viewer has its own Approve / Reject (manager) and Cancel (employee).
@@ -39,7 +47,7 @@ export function loadApprovalViewer(): Promise<void> {
       @if (error()) { <div class="alert alert-danger mb-0" role="alert">{{ error() }}</div> }
       @else if (!ready()) { <p class="text-muted">Loading the viewer…</p> }
       @else {
-        <approval-viewer [attr.app]="app" [attr.reference]="reference" [attr.api-base]="apiBase" [attr.app-key]="appKey"
+        <approval-viewer [attr.app]="app" [attr.reference]="reference" [request]="request" [attr.api-base]="apiBase" [attr.app-key]="appKey"
           [attr.actor-id]="session.user().id" [attr.actor-name]="session.user().name"
           (decided)="decided.emit($any($event).detail.request)"></approval-viewer>
       }
@@ -56,6 +64,8 @@ export function loadApprovalViewer(): Promise<void> {
 })
 export class ViewerModalComponent implements OnInit {
   @Input({ required: true }) reference = '';
+  /** the request itself when the host has it - the viewer then doesn't fetch it again */
+  @Input() request: ApprovalRequest | null = null;
   @Output() close = new EventEmitter<void>();
   /** the viewer approved / rejected / cancelled it */
   @Output() decided = new EventEmitter<ApprovalRequest>();

@@ -81,7 +81,7 @@ import { loadApprovalViewer } from './viewer-modal.component';
         </div>
         <div class="ap-detail" #detail>
           @if (viewerReady() && selectedRef(); as ref) {
-            <approval-viewer [attr.app]="app" [attr.reference]="ref" [attr.api-base]="apiBase" [attr.app-key]="appKey"
+            <approval-viewer [attr.app]="app" [attr.reference]="ref" [request]="selected()" [attr.api-base]="apiBase" [attr.app-key]="appKey"
               [attr.actor-id]="session.user().id" [attr.actor-name]="session.user().name"
               (decided)="onDecided($any($event).detail.request)"></approval-viewer>
           } @else if (!viewerReady()) {
@@ -122,6 +122,8 @@ export class ApprovalsComponent {
   type = '';
   list = signal<ApprovalRequest[]>([]);
   selectedRef = signal<string | null>(null);
+  /** the selected request object - handed to the viewer, so opening it costs no API call */
+  selected = computed(() => this.list().find(r => r.reference === this.selectedRef()) ?? null);
   loading = signal(false);
   error = signal('');
   viewerReady = signal(false);
@@ -146,6 +148,8 @@ export class ApprovalsComponent {
         status: this.tab() === 'waiting' ? 'pending' : 'approved,rejected',
       });
       this.list.set(list);
+      // the badge counts what is waiting for me - this list already is that (no extra call)
+      if (this.tab() === 'waiting' && !this.type) this.session.pending.set(list.length);
       // keep the selection when it is still in the list; otherwise the one at the same place (after a decision) or the first
       const cur = this.selectedRef();
       if (!cur || !list.some(r => r.reference === cur)) {
@@ -171,10 +175,9 @@ export class ApprovalsComponent {
   /** approved / rejected in the viewer: the next request opens (on "Waiting"), the badge updates */
   onDecided(r: ApprovalRequest) {
     const i = this.list().findIndex(x => x.reference === r.reference);
-    this.session.refreshPending();
     setTimeout(() => {                         // let the person see the result for a moment
       if (this.tab() === 'waiting') this.selectedRef.set(null);
-      this.load(i);
+      this.load(i);                          // also updates the badge
     }, 1200);
   }
 }

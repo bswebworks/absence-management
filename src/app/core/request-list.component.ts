@@ -62,7 +62,7 @@ import { ViewerModalComponent } from './viewer-modal.component';
           </div>
         </div>
 
-        <button type="button" class="btn btn-sm btn-outline-secondary mt-3 open-viewer" (click)="viewing.set(r.reference)">Open with its template</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-3 open-viewer" (click)="viewing.set(r)">Open with its template</button>
         @if (error()) { <div class="alert alert-danger mt-3 mb-0 py-2" role="alert">{{ error() }}</div> }
 
         @if (r.status === 'pending' && mode === 'approve' && r.manager.id === session.userId()) {
@@ -85,8 +85,8 @@ import { ViewerModalComponent } from './viewer-modal.component';
   </table>
   </div>
   }
-  @if (viewing(); as ref) {
-    <app-viewer-modal [reference]="ref" (close)="viewing.set(null)" (decided)="viewerDecided($event)" />
+  @if (viewing(); as v) {
+    <app-viewer-modal [reference]="v.reference" [request]="v" (close)="viewing.set(null)" (decided)="viewerDecided($event)" />
   }`,
 })
 export class RequestListComponent {
@@ -104,7 +104,7 @@ export class RequestListComponent {
   error = signal('');
   comment = '';
   /** the request open in the <approval-viewer> dialog */
-  viewing = signal<string | null>(null);
+  viewing = signal<ApprovalRequest | null>(null);
 
   toggle(r: ApprovalRequest) {
     this.open.set(this.open() === r.reference ? null : r.reference);

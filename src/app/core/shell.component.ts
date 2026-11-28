@@ -1,10 +1,11 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { APP_NAME, APP_SHORT, NAV } from '../app.meta';
 import { CONFIG } from './config';
 import { PEOPLE, initials, isManager } from './people';
 import { SessionService } from './session.service';
+import { preloadTemplates } from './viewer-modal.component';
 
 @Component({
   selector: 'app-root',
@@ -61,4 +62,12 @@ export class ShellComponent {
   managers = PEOPLE.filter(p => isManager(p.id));
   employees = PEOPLE.filter(p => !isManager(p.id));
   userInitials = computed(() => initials(this.session.user().name));
+  private preloaded = false;
+
+  constructor() {
+    // people who approve get the request templates loaded once, right away; afterwards only request data is fetched
+    effect(() => {
+      if (this.session.isManager() && !this.preloaded && !this.configError) { this.preloaded = true; preloadTemplates(); }
+    });
+  }
 }

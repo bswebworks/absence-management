@@ -47,10 +47,20 @@ export class ApiService {
   private url(path: string) { return `${CONFIG.apiBase}apps/${APP_CODE}/${path}`; }
   private get headers() { return { 'X-App-Key': CONFIG.appKey }; }
 
+  /** identical list requests made at the same moment (e.g. two panels of one page) share one call */
+  private inflight = new Map<string, Promise<ApprovalRequest[]>>();
+
   list(filters: RequestFilters = {}): Promise<ApprovalRequest[]> {
     const params: Record<string, string> = {};
-    for (const [k, v] of Object.entries(filters)) if (v) params[k] = v;
-    return firstValueFrom(this.http.get<ApprovalRequest[]>(this.url('requests/'), { headers: this.headers, params }));
+    for (const [k, v] of Object.entries(filters).sort(([a], [b]) => a.localeCompare(b))) if (v) params[k] = v;
+    const key = JSON.stringify(params);
+    let p = this.inflight.get(key);
+    if (!p) {
+      p = firstValueFrom(this.http.get<ApprovalRequest[]>(this.url('requests/'), { headers: this.headers, params }));
+      this.inflight.set(key, p);
+      p.finally(() => this.inflight.delete(key)).catch(() => {});
+    }
+    return p;
   }
 
   get(reference: string): Promise<ApprovalRequest> {
