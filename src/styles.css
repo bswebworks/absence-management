@@ -12,3 +12,7 @@ body { background: #f6f6f6; }
 .navbar-brand { font-size: 1.125rem; }
 /* small screens: the nav wraps, so Boosted's active underline would cross the text - keep just the colour */
 @media (max-width: 991.98px) { .navbar .nav-link.active::before, .navbar .nav-link.active::after { display: none; } }
+/* keeps absolutely positioned bits (visually-hidden labels) inside the scroll box, so they cannot widen the page on phones */
+.table-responsive { position: relative; }
+/* row gutters (g-4) are wider than the container padding on phones: clip the few px instead of widening the page (Bootstrap docs: large gutters) */
+main.container-xxl { overflow-x: clip; }

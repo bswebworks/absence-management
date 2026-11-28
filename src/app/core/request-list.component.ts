@@ -5,6 +5,7 @@ import { FIELD_ORDER, fieldLabel, formatField } from '../app.meta';
 import { ApiService, ApprovalRequest, Decision, errorText } from './api.service';
 import { SessionService } from './session.service';
 import { StatusBadgeComponent } from './status-badge.component';
+import { ViewerModalComponent } from './viewer-modal.component';
 
 /**
  * A table of requests. Click a row to see its details and approval history.
@@ -14,7 +15,7 @@ import { StatusBadgeComponent } from './status-badge.component';
 @Component({
   selector: 'app-request-list',
   standalone: true,
-  imports: [DatePipe, FormsModule, StatusBadgeComponent],
+  imports: [DatePipe, FormsModule, StatusBadgeComponent, ViewerModalComponent],
   template: `
   @if (!requests.length) {
     <p class="text-muted my-3">{{ empty }}</p>
@@ -61,6 +62,7 @@ import { StatusBadgeComponent } from './status-badge.component';
           </div>
         </div>
 
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-3 open-viewer" (click)="viewing.set(r.reference)">Open with its template</button>
         @if (error()) { <div class="alert alert-danger mt-3 mb-0 py-2" role="alert">{{ error() }}</div> }
 
         @if (r.status === 'pending' && mode === 'approve' && r.manager.id === session.userId()) {
@@ -82,6 +84,9 @@ import { StatusBadgeComponent } from './status-badge.component';
     </tbody>
   </table>
   </div>
+  }
+  @if (viewing(); as ref) {
+    <app-viewer-modal [reference]="ref" (close)="viewing.set(null)" (decided)="viewerDecided($event)" />
   }`,
 })
 export class RequestListComponent {
@@ -98,6 +103,8 @@ export class RequestListComponent {
   busy = signal(false);
   error = signal('');
   comment = '';
+  /** the request open in the <approval-viewer> dialog */
+  viewing = signal<string | null>(null);
 
   toggle(r: ApprovalRequest) {
     this.open.set(this.open() === r.reference ? null : r.reference);
@@ -110,6 +117,12 @@ export class RequestListComponent {
     return Object.entries(r.data).filter(([, v]) => v !== '' && v !== null && v !== undefined && v !== false)
       .sort(([a], [b]) => rank(a) - rank(b))
       .map(([key, v]) => ({ key, label: fieldLabel(key), value: formatField(key, v) }));
+  }
+
+  /** the viewer approved / rejected / cancelled it: refresh the lists and the badge */
+  viewerDecided(r: ApprovalRequest) {
+    this.changed.emit(r);
+    this.session.refreshPending();
   }
 
   async decide(r: ApprovalRequest, action: Decision) {
